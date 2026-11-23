@@ -7,10 +7,11 @@ import SignupPage from '@/pages/SignupPage'
 type Screen = 'login' | 'signup'
 
 function App() {
-    const { memberId } = useAuth()
+    const { memberId, ready } = useAuth()
     const [screen, setScreen] = useState<Screen>('login')
     const [notice, setNotice] = useState('')
 
+    if (!ready) return null
     if (memberId !== null) return <RoomsPage />
 
     if (screen === 'signup') {

@@ -1,16 +1,15 @@
-import { api } from '@/lib/api'
+import { accountApi } from '@/lib/api'
 
 export type LoginResult = {
     accessToken: string
-    refreshToken: string | null
 }
 
 export async function requestLogin(identifier: string, password: string): Promise<LoginResult> {
-    const { data } = await api.post<LoginResult>(
-        '/api/v1/auth/login',
-        { identifier, password },
-        { headers: { 'X-Client-Type': 'native' } },
-    )
+    const { data } = await accountApi.post<LoginResult>('/api/v1/auth/login', { identifier, password })
 
     return data
+}
+
+export async function requestLogout(): Promise<void> {
+    await accountApi.post('/api/v1/auth/logout')
 }

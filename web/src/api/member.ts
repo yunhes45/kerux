@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { accountApi } from '@/lib/api'
 
 export type RegisterRequest = {
     email: string,
@@ -9,5 +9,5 @@ export type RegisterRequest = {
 }
 
 export async function register(request: RegisterRequest): Promise<void> {
-    await api.post('/api/v1/members', request)
+    await accountApi.post('/api/v1/members', request)
 }
