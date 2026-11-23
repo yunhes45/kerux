@@ -3,11 +3,14 @@ package config
 import (
 	"errors"
 	"os"
+	"strings"
 )
 
 type Config struct {
-	DatabaseURL string
-	Addr        string
+	DatabaseURL    string
+	Addr           string
+	JWTSecret      []byte
+	AllowedOrigins []string
 }
 
 func Load() (Config, error) {
@@ -21,5 +24,20 @@ func Load() (Config, error) {
 		addr = ":8081"
 	}
 
-	return Config{DatabaseURL: dsn, Addr: addr}, nil
+	secret := os.Getenv("KERUX_JWT_SECRET")
+	if secret == "" {
+		return Config{}, errors.New("KERUX_JWT_SECRET 환경 변수 필요")
+	}
+
+	origins := os.Getenv("KERUX_ALLOWED_ORIGINS")
+	if origins == "" {
+		origins = "http://localhost:5173"
+	}
+
+	return Config{
+		DatabaseURL:    dsn,
+		Addr:           addr,
+		JWTSecret:      []byte(secret),
+		AllowedOrigins: strings.Split(origins, ","),
+	}, nil
 }

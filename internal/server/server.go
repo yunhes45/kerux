@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yunhes45/kerux/internal/auth"
 
 	"github.com/yunhes45/kerux/internal/config"
 )
@@ -30,5 +31,5 @@ func Run(cfg config.Config) error {
 
 	log.Printf("kerux listening on %s", cfg.Addr)
 
-	return http.ListenAndServe(cfg.Addr, mux)
+	return http.ListenAndServe(cfg.Addr, withCORS(cfg.AllowedOrigins, auth.Middleware(cfg.JWTSecret)(mux)))
 }

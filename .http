@@ -1,37 +1,36 @@
+@token = <로그인 응답의 accessToken>
+
+### 계정 로그인
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+X-Client-Type: native
+
+{"identifier": "test3@test.com", "password": "Qwe123!@#"}
+
 ### 방 만들기
-POST http://localhost:8081/rooms?member=10
+POST http://localhost:8081/api/v1/rooms
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{"member_id": 30}
+{"peer_id": 30}
 
-### 같은 방 다시 (200 기대)
-POST http://localhost:8081/rooms?member=30
+### 같은 상대와 다시 (200 기대)
+POST http://localhost:8081/api/v1/rooms
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{"member_id": 10}
+{"peer_id": 30}
 
-### 자기 자신 (400 기대)
-POST http://localhost:8081/rooms?member=10
-Content-Type: application/json
+### 방 목록
+GET http://localhost:8081/api/v1/rooms
+Authorization: Bearer {{token}}
 
-{"member_id": 10}
+### 토큰 없이 (401 기대)
+GET http://localhost:8081/api/v1/rooms
 
+### 잘못된 토큰 (401 기대)
+GET http://localhost:8081/api/v1/rooms
+Authorization: Bearer abc
 
-
-### 다른 상대와 방 만들기
-POST http://localhost:8081/rooms?member=10
-Content-Type: application/json
-
-{"peer_id": 25}
-
-### 10번의 방 목록
-GET http://localhost:8081/rooms?member=10
-
-### 30번의 방 목록
-GET http://localhost:8081/rooms?member=30
-
-### 방이 없는 회원 (빈 배열 기대)
-GET http://localhost:8081/rooms?member=99
-
-### member 없이 (400 기대)
-GET http://localhost:8081/rooms
+### 서버 상태
+GET http://localhost:8081/healthz

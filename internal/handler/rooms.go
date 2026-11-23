@@ -25,7 +25,7 @@ func createRoom(store service.RoomStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		me, err := currentMember(r)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			http.Error(w, err.Error(), http.StatusUnauthorized)
 			return
 		}
 
