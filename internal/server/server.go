@@ -28,6 +28,7 @@ func Run(cfg config.Config) error {
 
 	mux := http.NewServeMux()
 	mountFeatures(mux, pool)
+	startConsumers(ctx, cfg, pool)
 
 	log.Printf("kerux listening on %s", cfg.Addr)
 

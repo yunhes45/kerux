@@ -11,6 +11,7 @@ type Config struct {
 	Addr           string
 	JWTSecret      []byte
 	AllowedOrigins []string
+	KafkaBrokers   []string
 }
 
 func Load() (Config, error) {
@@ -34,10 +35,16 @@ func Load() (Config, error) {
 		origins = "http://localhost:5173"
 	}
 
+	brokers := os.Getenv("KAFKA_BROKERS")
+	if brokers == "" {
+		brokers = "localhost:9092"
+	}
+
 	return Config{
 		DatabaseURL:    dsn,
 		Addr:           addr,
 		JWTSecret:      []byte(secret),
 		AllowedOrigins: strings.Split(origins, ","),
+		KafkaBrokers:   strings.Split(brokers, ","),
 	}, nil
 }

@@ -24,3 +24,15 @@ type ConversationMember struct {
 	LastReadSeq    int64
 	JoinedAt       pgtype.Timestamptz
 }
+
+type Member struct {
+	MemberID           int64
+	Username           string
+	Email              string
+	Realname           string
+	Mobile             string
+	ProfileImgPath     pgtype.Text
+	ProfileImgSaveName pgtype.Text
+	Version            int64
+	UpdatedAt          pgtype.Timestamptz
+}
