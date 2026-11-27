@@ -5,7 +5,7 @@ POST http://localhost:8080/api/v1/auth/login
 Content-Type: application/json
 X-Client-Type: native
 
-{"identifier": "test3@test.com", "password": "Qwe123!@#"}
+{"identifier": "ttest@test.com", "password": "Qwe123!@#"}
 
 ### 방 만들기
 POST http://localhost:8081/api/v1/rooms
@@ -34,3 +34,14 @@ Authorization: Bearer abc
 
 ### 서버 상태
 GET http://localhost:8081/healthz
+
+### 아이디로 찾기
+GET http://localhost:8081/api/v1/members/search?username=test1234
+Authorization: Bearer {{token}}
+
+### 없는 아이디 (404)
+GET http://localhost:8081/api/v1/members/search?username=nobody
+Authorization: Bearer {{token}}
+
+### 토큰 없이 (401)
+GET http://localhost:8081/api/v1/members/search?username=test1234
