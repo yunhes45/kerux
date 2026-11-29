@@ -1,0 +1,74 @@
+import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { getMessages } from '@/api/message'
+import type { Room } from '@/api/room'
+import { useAuth } from '@/auth/useAuth'
+import MessageBubble from '@/components/chat/MessageBubble'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+
+type ChatPanelProps = {
+    room: Room
+    onBack: () => void
+}
+
+function ChatPanel({ room, onBack }: ChatPanelProps) {
+    const { memberId } = useAuth()
+    const bottomRef = useRef<HTMLDivElement>(null)
+
+    const { data, error, isPending, refetch } = useQuery({
+        queryKey: ['messages', memberId, room.conversation_id],
+        queryFn: () => getMessages(room.conversation_id),
+        refetchOnWindowFocus: false,
+    })
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView()
+    }, [data])
+
+    return (
+        <div className="flex h-full flex-col">
+            <header className="flex items-center gap-1 border-b px-2 py-2 md:px-4 md:py-3">
+                <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={onBack} aria-label="뒤로">
+                    <ChevronLeft />
+                </Button>
+                <h2 className="text-sm font-medium">상대 {room.peer_id}</h2>
+            </header>
+
+            <div className="flex-1 overflow-y-auto p-4">
+                {isPending && (
+                    <div className="flex flex-col gap-3">
+                        <Skeleton className="h-9 w-48" />
+                        <Skeleton className="ml-auto h-9 w-40" />
+                    </div>
+                )}
+
+                {error && (
+                    <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
+                        <p>메시지를 불러오지 못했어요.</p>
+                        <Button size="sm" variant="outline" onClick={() => refetch()}>
+                            다시 시도
+                        </Button>
+                    </div>
+                )}
+
+                {data && data.messages.length === 0 && (
+                    <p className="py-10 text-center text-sm text-muted-foreground">첫 메시지를 보내 보세요.</p>
+                )}
+
+                {data && data.messages.length > 0 && (
+                    <ul className="flex flex-col gap-2">
+                        {data.messages.map((message) => (
+                            <MessageBubble key={message.seq} message={message} mine={message.sender_id === memberId} />
+                        ))}
+                    </ul>
+                )}
+
+                <div ref={bottomRef} />
+            </div>
+        </div>
+    )
+}
+
+export default ChatPanel

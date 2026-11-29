@@ -1,16 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRooms } from '@/api/room'
+import { getRooms, type Room } from '@/api/room'
 import { useAuth } from '@/auth/useAuth'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 
 function formatTime(iso: string | null) {
     if (!iso) return '메시지 없음'
     return new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
 }
 
-function RoomList() {
+type RoomListProps = {
+    selectedRoomId: number | null
+    onSelect: (room: Room) => void
+}
+
+function RoomList({ selectedRoomId, onSelect }: RoomListProps) {
     const { memberId } = useAuth()
 
     const { data, error, isPending, refetch } = useQuery({
@@ -47,22 +53,28 @@ function RoomList() {
     return (
         <ul>
             {data.map((room) => (
-                <li
-                    key={room.conversation_id}
-                    className="flex items-center gap-3 border-b px-4 py-3 hover:bg-muted"
-                >
-                    <Avatar>
-                        <AvatarFallback>{room.peer_id ?? '?'}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">상대 {room.peer_id}</p>
-                        <p className="text-xs text-muted-foreground">{formatTime(room.last_message_at)}</p>
-                    </div>
-                    {room.unread > 0 && (
-                        <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-              {room.unread}
-            </span>
-                    )}
+                <li key={room.conversation_id} className="border-b">
+                    <button
+                        type="button"
+                        onClick={() => onSelect(room)}
+                        className={cn(
+                            'flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted',
+                            room.conversation_id === selectedRoomId && 'bg-muted',
+                        )}
+                    >
+                        <Avatar>
+                            <AvatarFallback>{room.peer_id ?? '?'}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">상대 {room.peer_id}</p>
+                            <p className="text-xs text-muted-foreground">{formatTime(room.last_message_at)}</p>
+                        </div>
+                        {room.unread > 0 && (
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                                {room.unread}
+                            </span>
+                        )}
+                    </button>
                 </li>
             ))}
         </ul>
