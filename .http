@@ -5,7 +5,7 @@ POST http://localhost:8080/api/v1/auth/login
 Content-Type: application/json
 X-Client-Type: native
 
-{"identifier": "ttest@test.com", "password": "Qwe123!@#"}
+{"identifier": "test1234", "password": "Qwe123!@#"}
 
 ### 방 만들기
 POST http://localhost:8081/api/v1/rooms
@@ -45,3 +45,52 @@ Authorization: Bearer {{token}}
 
 ### 토큰 없이 (401)
 GET http://localhost:8081/api/v1/members/search?username=test1234
+
+### 메시지 보내기 (201)
+POST http://localhost:8081/api/v1/rooms/91/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"client_msg_id": "6f1c2c8e-3b0a-4c7e-9d2a-1a2b3c4d5e6f", "body": "안녕"}
+
+### 같은 client_msg_id로 다시 (200, 같은 seq)
+POST http://localhost:8081/api/v1/rooms/1/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"client_msg_id": "6f1c2c8e-3b0a-4c7e-9d2a-1a2b3c4d5e6f", "body": "안녕"}
+
+### 새 메시지 (201, seq + 1)
+POST http://localhost:8081/api/v1/rooms/8/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"client_msg_id": "{{$random.uuid}}", "body": "sdfsdf번째sdfsdf번째sdfsdf번째sdfsdf번째sdfsdf번째sdfsdf번째sdfsdf번째sdfsdf번째"}
+
+### 내가 없는 방 (404)
+POST http://localhost:8081/api/v1/rooms/999999/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"client_msg_id": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "body": "x"}
+
+
+### 최근 메시지 (보낸 것들이 오래된 → 최신 순)
+GET http://localhost:8081/api/v1/rooms/8/messages
+Authorization: Bearer {{token}}
+
+### 2개씩 (has_more 확인)
+GET http://localhost:8081/api/v1/rooms/8/messages?limit=2
+Authorization: Bearer {{token}}
+
+### 그 이전 (위 응답의 첫 메시지 seq를 before에)
+GET http://localhost:8081/api/v1/rooms/8/messages?limit=2&before=2
+Authorization: Bearer {{token}}
+
+### 너무 큰 limit (400)
+GET http://localhost:8081/api/v1/rooms/8/messages?limit=1000
+Authorization: Bearer {{token}}
+
+### 남의 방 (404)
+GET http://localhost:8081/api/v1/rooms/999999/messages
+Authorization: Bearer {{token}}

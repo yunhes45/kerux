@@ -5,6 +5,7 @@
 package sqlcgen
 
 import (
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -35,4 +36,13 @@ type Member struct {
 	ProfileImgSaveName pgtype.Text
 	Version            int64
 	UpdatedAt          pgtype.Timestamptz
+}
+
+type Message struct {
+	ConversationID int64
+	Seq            int64
+	SenderID       int64
+	ClientMsgID    uuid.UUID
+	Body           string
+	CreatedAt      pgtype.Timestamptz
 }
