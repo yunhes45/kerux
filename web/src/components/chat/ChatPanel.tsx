@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { getMessages } from '@/api/message'
+import { getMessages, sendMessage, type MessagePage, type SendMessageRequest } from '@/api/message'
 import type { Room } from '@/api/room'
 import { useAuth } from '@/auth/useAuth'
 import MessageBubble from '@/components/chat/MessageBubble'
+import MessageInput from '@/components/chat/MessageInput'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -15,12 +16,25 @@ type ChatPanelProps = {
 
 function ChatPanel({ room, onBack }: ChatPanelProps) {
     const { memberId } = useAuth()
+    const queryClient = useQueryClient()
     const bottomRef = useRef<HTMLDivElement>(null)
+    const messagesKey = ['messages', memberId, room.conversation_id]
 
     const { data, error, isPending, refetch } = useQuery({
-        queryKey: ['messages', memberId, room.conversation_id],
+        queryKey: messagesKey,
         queryFn: () => getMessages(room.conversation_id),
         refetchOnWindowFocus: false,
+    })
+
+    const send = useMutation({
+        mutationFn: (request: SendMessageRequest) => sendMessage(room.conversation_id, request),
+        onSuccess: (message) => {
+            queryClient.setQueryData<MessagePage>(messagesKey, (page) => {
+                if (!page || page.messages.some((m) => m.seq === message.seq)) return page
+                return { ...page, messages: [...page.messages, message] }
+            })
+            queryClient.invalidateQueries({ queryKey: ['rooms', memberId] })
+        },
     })
 
     useEffect(() => {
@@ -67,6 +81,12 @@ function ChatPanel({ room, onBack }: ChatPanelProps) {
 
                 <div ref={bottomRef} />
             </div>
+
+            <MessageInput
+                sending={send.isPending}
+                failed={send.isError}
+                onSend={(request, onSent) => send.mutate(request, { onSuccess: onSent })}
+            />
         </div>
     )
 }

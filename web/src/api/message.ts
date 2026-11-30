@@ -14,6 +14,17 @@ export type MessagePage = {
     has_more: boolean
 }
 
+export type SendMessageRequest = {
+    client_msg_id: string
+    body: string
+}
+
+export async function sendMessage(roomId: number, request: SendMessageRequest): Promise<Message> {
+    const { data } = await api.post<Message>(`/api/v1/rooms/${roomId}/messages`, request)
+
+    return data
+}
+
 export async function getMessages(roomId: number, before?: number): Promise<MessagePage> {
     const { data } = await api.get<MessagePage>(`/api/v1/rooms/${roomId}/messages`, {
         params: { before },
