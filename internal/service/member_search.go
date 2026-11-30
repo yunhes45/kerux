@@ -1,8 +1,10 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -17,7 +19,7 @@ type MemberRef struct {
 }
 
 type MemberFinder interface {
-	FindByUsername(ctx context.Context, username string) (member MemberRef, found bool, err error)
+	FindByUsername(ctx context.Context, username string) ([]MemberRef, error)
 }
 
 func FindMemberByUsername(ctx context.Context, finder MemberFinder, username string) (MemberRef, error) {
@@ -26,13 +28,15 @@ func FindMemberByUsername(ctx context.Context, finder MemberFinder, username str
 		return MemberRef{}, ErrInvalidRequest
 	}
 
-	member, found, err := finder.FindByUsername(ctx, username)
+	members, err := finder.FindByUsername(ctx, username)
 	if err != nil {
 		return MemberRef{}, err
 	}
-	if !found {
+	if len(members) == 0 {
 		return MemberRef{}, ErrNotFound
 	}
 
-	return member, nil
+	return slices.MaxFunc(members, func(a, b MemberRef) int {
+		return cmp.Compare(a.MemberID, b.MemberID)
+	}), nil
 }

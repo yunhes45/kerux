@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const RoomTypeDirect = "DIRECT"
+
 type RoomSummary struct {
 	ID            int64
 	Type          string
@@ -24,6 +26,7 @@ func (s RoomSummary) Unread() int64 {
 
 type RoomLister interface {
 	ListByMember(ctx context.Context, memberID int64) ([]RoomSummary, error)
+	ListMembers(ctx context.Context, roomIDs []int64) (map[int64][]int64, error)
 }
 
 func ListRooms(ctx context.Context, lister RoomLister, memberID int64) ([]RoomSummary, error) {
@@ -31,5 +34,36 @@ func ListRooms(ctx context.Context, lister RoomLister, memberID int64) ([]RoomSu
 		return nil, ErrInvalidRequest
 	}
 
-	return lister.ListByMember(ctx, memberID)
+	rooms, err := lister.ListByMember(ctx, memberID)
+	if err != nil {
+		return nil, err
+	}
+
+	directIDs := make([]int64, 0, len(rooms))
+	for _, room := range rooms {
+		if room.Type == RoomTypeDirect {
+			directIDs = append(directIDs, room.ID)
+		}
+	}
+	if len(directIDs) == 0 {
+		return rooms, nil
+	}
+
+	members, err := lister.ListMembers(ctx, directIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range rooms {
+		if rooms[i].Type != RoomTypeDirect {
+			continue
+		}
+		for _, id := range members[rooms[i].ID] {
+			if id != memberID {
+				rooms[i].PeerID = id
+			}
+		}
+	}
+
+	return rooms, nil
 }

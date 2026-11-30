@@ -11,20 +11,45 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listRoomMembers = `-- name: ListRoomMembers :many
+select conversation_id, member_id
+from conversation_members
+where conversation_id = any ($1::bigint[])
+`
+
+type ListRoomMembersRow struct {
+	ConversationID int64
+	MemberID       int64
+}
+
+func (q *Queries) ListRoomMembers(ctx context.Context, conversationIds []int64) ([]ListRoomMembersRow, error) {
+	rows, err := q.db.Query(ctx, listRoomMembers, conversationIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomMembersRow
+	for rows.Next() {
+		var i ListRoomMembersRow
+		if err := rows.Scan(&i.ConversationID, &i.MemberID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRoomsByMember = `-- name: ListRoomsByMember :many
-select
-    c.id,
-    c.type,
-    c.last_seq,
-    c.last_message_at,
-    m.last_read_seq,
-    coalesce(p.member_id, 0)::bigint as peer_id
+select c.id,
+       c.type,
+       c.last_seq,
+       c.last_message_at,
+       m.last_read_seq
 from conversation_members m
          join conversations c on c.id = m.conversation_id
-         left join conversation_members p
-                   on p.conversation_id = c.id
-                   and p.member_id <> m.member_id
-                   and c.type = 'DIRECT'
 where m.member_id = $1
 order by c.last_message_at desc nulls last, c.id desc
 `
@@ -35,7 +60,6 @@ type ListRoomsByMemberRow struct {
 	LastSeq       int64
 	LastMessageAt pgtype.Timestamptz
 	LastReadSeq   int64
-	PeerID        int64
 }
 
 func (q *Queries) ListRoomsByMember(ctx context.Context, memberID int64) ([]ListRoomsByMemberRow, error) {
@@ -53,7 +77,6 @@ func (q *Queries) ListRoomsByMember(ctx context.Context, memberID int64) ([]List
 			&i.LastSeq,
 			&i.LastMessageAt,
 			&i.LastReadSeq,
-			&i.PeerID,
 		); err != nil {
 			return nil, err
 		}

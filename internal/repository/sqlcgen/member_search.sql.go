@@ -9,22 +9,33 @@ import (
 	"context"
 )
 
-const findMemberByUsername = `-- name: FindMemberByUsername :one
+const findMembersByUsername = `-- name: FindMembersByUsername :many
 select member_id, username
 from members
 where username = $1
-order by member_id desc
-limit 1
 `
 
-type FindMemberByUsernameRow struct {
+type FindMembersByUsernameRow struct {
 	MemberID int64
 	Username string
 }
 
-func (q *Queries) FindMemberByUsername(ctx context.Context, username string) (FindMemberByUsernameRow, error) {
-	row := q.db.QueryRow(ctx, findMemberByUsername, username)
-	var i FindMemberByUsernameRow
-	err := row.Scan(&i.MemberID, &i.Username)
-	return i, err
+func (q *Queries) FindMembersByUsername(ctx context.Context, username string) ([]FindMembersByUsernameRow, error) {
+	rows, err := q.db.Query(ctx, findMembersByUsername, username)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindMembersByUsernameRow
+	for rows.Next() {
+		var i FindMembersByUsernameRow
+		if err := rows.Scan(&i.MemberID, &i.Username); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

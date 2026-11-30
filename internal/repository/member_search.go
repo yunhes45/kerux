@@ -2,20 +2,20 @@ package repository
 
 import (
 	"context"
-	"errors"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/yunhes45/kerux/internal/service"
 )
 
-func (r *MemberRepo) FindByUsername(ctx context.Context, username string) (service.MemberRef, bool, error) {
-	row, err := r.q.FindMemberByUsername(ctx, username)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return service.MemberRef{}, false, nil
-	}
+func (r *MemberRepo) FindByUsername(ctx context.Context, username string) ([]service.MemberRef, error) {
+	rows, err := r.q.FindMembersByUsername(ctx, username)
 	if err != nil {
-		return service.MemberRef{}, false, err
+		return nil, err
 	}
 
-	return service.MemberRef{MemberID: row.MemberID, Username: row.Username}, true, nil
+	members := make([]service.MemberRef, 0, len(rows))
+	for _, row := range rows {
+		members = append(members, service.MemberRef{MemberID: row.MemberID, Username: row.Username})
+	}
+
+	return members, nil
 }
