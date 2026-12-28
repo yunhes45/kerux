@@ -33,12 +33,19 @@ type Sent struct {
 	Created bool
 }
 
+type MessageSent struct {
+	Message      Message
+	RecipientIDs []int64
+}
+
 type MessageTx interface {
 	LockRoomForMember(ctx context.Context, conversationID, memberID int64) (isMember bool, err error)
 	FindByClientMsgID(ctx context.Context, conversationID, senderID int64, clientMsgID uuid.UUID) (message Message, found bool, err error)
 	AdvanceRoom(ctx context.Context, conversationID int64) (seq int64, err error)
 	Insert(ctx context.Context, message NewMessage) (Message, error)
 	MarkRead(ctx context.Context, conversationID, memberID, seq int64) error
+	ListMemberIDs(ctx context.Context, conversationID int64) ([]int64, error)
+	EnqueueMessageSent(ctx context.Context, event MessageSent) error
 }
 
 type MessageStore interface {
@@ -96,6 +103,15 @@ func SendMessage(ctx context.Context, store MessageStore, conversationID, sender
 		if err := tx.MarkRead(ctx, conversationID, senderID, message.Seq); err != nil {
 			return err
 		}
+
+		recipientIDs, err := tx.ListMemberIDs(ctx, conversationID)
+		if err != nil {
+			return err
+		}
+		if err := tx.EnqueueMessageSent(ctx, MessageSent{Message: message, RecipientIDs: recipientIDs}); err != nil {
+			return err
+		}
+
 		sent = Sent{Message: message, Created: true}
 		return nil
 	})

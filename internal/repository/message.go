@@ -96,6 +96,20 @@ func (t *messageTx) MarkRead(ctx context.Context, conversationID, memberID, seq 
 	})
 }
 
+func (t *messageTx) ListMemberIDs(ctx context.Context, conversationID int64) ([]int64, error) {
+	rows, err := t.q.ListRoomMembers(ctx, []int64{conversationID})
+	if err != nil {
+		return nil, err
+	}
+
+	memberIDs := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		memberIDs = append(memberIDs, row.MemberID)
+	}
+
+	return memberIDs, nil
+}
+
 func toMessage(row sqlcgen.Message) service.Message {
 	return service.Message{
 		ConversationID: row.ConversationID,

@@ -46,3 +46,11 @@ type Message struct {
 	Body           string
 	CreatedAt      pgtype.Timestamptz
 }
+
+type Outbox struct {
+	ID         int64
+	Topic      string
+	MessageKey string
+	Payload    []byte
+	CreatedAt  pgtype.Timestamptz
+}
