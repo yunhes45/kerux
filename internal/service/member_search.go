@@ -3,13 +3,10 @@ package service
 import (
 	"cmp"
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"unicode/utf8"
 )
-
-var ErrNotFound = errors.New("찾을 수 없음")
 
 const maxUsernameLength = 50
 

@@ -2,11 +2,8 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 )
-
-var ErrInvalidRequest = errors.New("잘못된 요청")
 
 type Opened struct {
 	ID      int64
