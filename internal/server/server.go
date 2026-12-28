@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yunhes45/kerux/internal/auth"
+	"github.com/yunhes45/kerux/internal/handler"
+	"github.com/yunhes45/kerux/internal/realtime"
 
 	"github.com/yunhes45/kerux/internal/config"
 )
@@ -28,6 +30,10 @@ func Run(cfg config.Config) error {
 
 	mux := http.NewServeMux()
 	mountFeatures(mux, pool)
+
+	hub := realtime.NewHub()
+	handler.RegisterRealtime(mux, hub, cfg.JWTSecret, cfg.AllowedOrigins)
+
 	startConsumers(ctx, cfg, pool)
 
 	log.Printf("kerux listening on %s", cfg.Addr)

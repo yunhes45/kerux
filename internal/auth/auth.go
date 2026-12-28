@@ -26,7 +26,7 @@ func Middleware(secret []byte) func(http.Handler) http.Handler {
 				return
 			}
 
-			memberID, err := verify(secret, token)
+			memberID, err := Verify(secret, token)
 			if err != nil {
 				http.Error(w, "인증 필요", http.StatusUnauthorized)
 				return
@@ -43,7 +43,7 @@ func MemberID(ctx context.Context) (int64, bool) {
 	return id, ok
 }
 
-func verify(secret []byte, token string) (int64, error) {
+func Verify(secret []byte, token string) (int64, error) {
 	parsed, err := jwt.Parse(
 		token,
 		func(*jwt.Token) (any, error) { return secret, nil },
