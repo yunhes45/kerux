@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { requestLogin, requestLogout } from '@/api/auth'
 import { AuthContext } from '@/auth/AuthContext'
-import { refreshAccessToken, setAccessToken } from '@/lib/api'
+import { refreshAccessToken, setAccessToken } from '@/lib/token'
 import { memberIdFromToken } from '@/lib/jwt'
 
 async function restoreSession(): Promise<number | null> {

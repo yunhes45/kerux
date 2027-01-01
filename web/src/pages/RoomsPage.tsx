@@ -6,10 +6,12 @@ import RoomCreateForm from '@/components/room/RoomCreateForm'
 import RoomList from '@/components/room/RoomList'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useRealtimeMessages } from '@/realtime/useRealtimeMessages'
 
 function RoomsPage() {
     const { memberId, logout } = useAuth()
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
+    useRealtimeMessages()
 
     return (
         <main className="flex h-full">

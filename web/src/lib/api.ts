@@ -1,19 +1,12 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
+import { ACCOUNT_BASE_URL, API_BASE_URL } from '@/lib/config'
+import { getAccessToken, refreshAccessToken } from '@/lib/token'
 
 declare module 'axios' {
     interface AxiosRequestConfig {
         skipAuthRefresh?: boolean
         retried?: boolean
     }
-}
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE ?? 'http://localhost:8081'
-const ACCOUNT_BASE_URL = import.meta.env.VITE_ACCOUNT_BASE ?? 'http://localhost:8080'
-
-let accessToken: string | null = null
-
-export function setAccessToken(token: string | null) {
-    accessToken = token
 }
 
 export const api = axios.create({
@@ -27,8 +20,9 @@ export const accountApi = axios.create({
 })
 
 function attachToken(config: InternalAxiosRequestConfig) {
-    if (accessToken) {
-        config.headers.set('Authorization', `Bearer ${accessToken}`)
+    const token = getAccessToken()
+    if (token) {
+        config.headers.set('Authorization', `Bearer ${token}`)
     }
 
     return config
@@ -36,32 +30,6 @@ function attachToken(config: InternalAxiosRequestConfig) {
 
 api.interceptors.request.use(attachToken)
 accountApi.interceptors.request.use(attachToken)
-
-let refreshing: Promise<string | null> | null = null
-
-async function requestNewAccessToken(): Promise<string | null> {
-    try {
-        const { data } = await axios.post<{ accessToken: string }>('/api/v1/auth/refresh', undefined, {
-            baseURL: ACCOUNT_BASE_URL,
-            withCredentials: true,
-        })
-        setAccessToken(data.accessToken)
-
-        return data.accessToken
-    } catch {
-        setAccessToken(null)
-
-        return null
-    }
-}
-
-export function refreshAccessToken(): Promise<string | null> {
-    refreshing ??= requestNewAccessToken().finally(() => {
-        refreshing = null
-    })
-
-    return refreshing
-}
 
 api.interceptors.response.use(
     (response) => response,
