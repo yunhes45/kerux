@@ -36,6 +36,7 @@ func Run(cfg config.Config) error {
 
 	startMemberConsumer(ctx, cfg, pool)
 	startOutboxRelay(ctx, cfg, pool)
+	startMessageConsumer(ctx, cfg, hub)
 
 	log.Printf("kerux listening on %s", cfg.Addr)
 
