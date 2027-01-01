@@ -13,3 +13,9 @@ where conversation_id = sqlc.arg(conversation_id)
   and seq < sqlc.arg(before_seq)
 order by seq desc
     limit sqlc.arg(page_size);
+
+-- name: ListReadPositions :many
+select member_id, last_read_seq
+from conversation_members
+where conversation_id = $1
+order by member_id;

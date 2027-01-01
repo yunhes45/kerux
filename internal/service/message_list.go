@@ -11,14 +11,21 @@ const (
 	maxPageSize     = 100
 )
 
+type ReadPosition struct {
+	MemberID    int64
+	LastReadSeq int64
+}
+
 type MessagePage struct {
 	Messages []Message
 	HasMore  bool
+	Reads    []ReadPosition
 }
 
 type MessageReader interface {
 	IsMember(ctx context.Context, conversationID, memberID int64) (bool, error)
 	ListNewestBefore(ctx context.Context, conversationID, beforeSeq int64, limit int) ([]Message, error)
+	ListReadPositions(ctx context.Context, conversationID int64) ([]ReadPosition, error)
 }
 
 func ListMessages(ctx context.Context, reader MessageReader, conversationID, memberID, beforeSeq int64, limit int) (MessagePage, error) {
@@ -42,7 +49,7 @@ func ListMessages(ctx context.Context, reader MessageReader, conversationID, mem
 	if !isMember {
 		return MessagePage{}, ErrNotFound
 	}
-	
+
 	messages, err := reader.ListNewestBefore(ctx, conversationID, beforeSeq, limit+1)
 	if err != nil {
 		return MessagePage{}, err
@@ -54,5 +61,10 @@ func ListMessages(ctx context.Context, reader MessageReader, conversationID, mem
 	}
 	slices.Reverse(messages)
 
-	return MessagePage{Messages: messages, HasMore: hasMore}, nil
+	reads, err := reader.ListReadPositions(ctx, conversationID)
+	if err != nil {
+		return MessagePage{}, err
+	}
+
+	return MessagePage{Messages: messages, HasMore: hasMore, Reads: reads}, nil
 }

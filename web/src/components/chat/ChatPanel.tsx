@@ -91,9 +91,14 @@ function ChatPanel({ room, onBack }: ChatPanelProps) {
 
                 {data && data.messages.length > 0 && (
                     <ul className="flex flex-col gap-2">
-                        {data.messages.map((message) => (
-                            <MessageBubble key={message.seq} message={message} mine={message.sender_id === memberId} />
-                        ))}
+                        {data.messages.map((message) => {
+                            const mine = message.sender_id === memberId
+                            const unreadCount = mine
+                                ? data.reads.filter((r) => r.member_id !== memberId && r.last_read_seq < message.seq).length
+                                : 0
+
+                            return <MessageBubble key={message.seq} message={message} mine={mine} unreadCount={unreadCount} />
+                        })}
                     </ul>
                 )}
 

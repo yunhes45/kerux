@@ -25,6 +25,25 @@ export function useRealtimeMessages() {
                 })
                 queryClient.invalidateQueries({ queryKey: ['rooms', memberId] })
             },
+            onReadUpdated: ({ conversation_id, member_id, last_read_seq }) => {
+                const key = ['messages', memberId, conversation_id]
+
+                queryClient.setQueryData<MessagePage>(key, (page) => {
+                    if (!page) return page
+
+                    const previous = page.reads.find((r) => r.member_id === member_id)?.last_read_seq ?? 0
+                    const others = page.reads.filter((r) => r.member_id !== member_id)
+
+                    return {
+                        ...page,
+                        reads: [...others, { member_id, last_read_seq: Math.max(previous, last_read_seq) }],
+                    }
+                })
+
+                if (member_id === memberId) {
+                    queryClient.invalidateQueries({ queryKey: ['rooms', memberId] })
+                }
+            },
         })
     }, [memberId, queryClient])
 }

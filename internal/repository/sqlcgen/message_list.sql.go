@@ -71,3 +71,35 @@ func (q *Queries) ListMessagesBefore(ctx context.Context, arg ListMessagesBefore
 	}
 	return items, nil
 }
+
+const listReadPositions = `-- name: ListReadPositions :many
+select member_id, last_read_seq
+from conversation_members
+where conversation_id = $1
+order by member_id
+`
+
+type ListReadPositionsRow struct {
+	MemberID    int64
+	LastReadSeq int64
+}
+
+func (q *Queries) ListReadPositions(ctx context.Context, conversationID int64) ([]ListReadPositionsRow, error) {
+	rows, err := q.db.Query(ctx, listReadPositions, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReadPositionsRow
+	for rows.Next() {
+		var i ListReadPositionsRow
+		if err := rows.Scan(&i.MemberID, &i.LastReadSeq); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -4,13 +4,14 @@ import { cn } from '@/lib/utils'
 type MessageBubbleProps = {
     message: Message
     mine: boolean
+    unreadCount: number
 }
 
 function formatTime(iso: string) {
     return new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
 }
 
-function MessageBubble({ message, mine }: MessageBubbleProps) {
+function MessageBubble({ message, mine, unreadCount }: MessageBubbleProps) {
     return (
         <li className={cn('flex items-end gap-1.5', mine && 'flex-row-reverse')}>
             <p
@@ -21,7 +22,10 @@ function MessageBubble({ message, mine }: MessageBubbleProps) {
             >
                 {message.body}
             </p>
-            <span className="shrink-0 text-[11px] text-muted-foreground">{formatTime(message.created_at)}</span>
+            <span className={cn('flex shrink-0 flex-col text-[11px] text-muted-foreground', mine && 'items-end')}>
+                {unreadCount > 0 && <span className="font-medium text-foreground">{unreadCount}</span>}
+                {formatTime(message.created_at)}
+            </span>
         </li>
     )
 }
