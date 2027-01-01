@@ -12,7 +12,7 @@ import (
 	"github.com/yunhes45/kerux/internal/repository"
 )
 
-func startConsumers(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) {
+func startMemberConsumer(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) {
 	memberRepo := repository.NewMemberRepo(pool)
 
 	go func() {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/yunhes45/kerux/internal/repository/sqlcgen"
 	"github.com/yunhes45/kerux/internal/service"
@@ -45,4 +46,53 @@ func (t *messageTx) EnqueueMessageSent(ctx context.Context, event service.Messag
 		MessageKey: strconv.FormatInt(event.Message.ConversationID, 10),
 		Payload:    payload,
 	})
+}
+
+type OutboxRepo struct {
+	pool *pgxpool.Pool
+}
+
+func NewOutboxRepo(pool *pgxpool.Pool) *OutboxRepo {
+	return &OutboxRepo{pool: pool}
+}
+
+func (r *OutboxRepo) InOutboxTx(ctx context.Context, fn func(tx service.OutboxTx) error) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	if err := fn(&outboxTx{q: sqlcgen.New(tx)}); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
+type outboxTx struct {
+	q *sqlcgen.Queries
+}
+
+func (t *outboxTx) LockBatch(ctx context.Context, limit int) ([]service.OutboxEntry, error) {
+	rows, err := t.q.LockOutboxBatch(ctx, int32(limit))
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]service.OutboxEntry, 0, len(rows))
+	for _, row := range rows {
+		entries = append(entries, service.OutboxEntry{
+			ID:      row.ID,
+			Topic:   row.Topic,
+			Key:     row.MessageKey,
+			Payload: row.Payload,
+		})
+	}
+
+	return entries, nil
+}
+
+func (t *outboxTx) Delete(ctx context.Context, ids []int64) error {
+	return t.q.DeleteOutbox(ctx, ids)
 }

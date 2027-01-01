@@ -9,6 +9,16 @@ import (
 	"context"
 )
 
+const deleteOutbox = `-- name: DeleteOutbox :exec
+delete from outbox
+where id = any ($1::bigint[])
+`
+
+func (q *Queries) DeleteOutbox(ctx context.Context, ids []int64) error {
+	_, err := q.db.Exec(ctx, deleteOutbox, ids)
+	return err
+}
+
 const insertOutbox = `-- name: InsertOutbox :exec
 insert into outbox (topic, message_key, payload)
 values ($1, $2, $3)
@@ -23,4 +33,44 @@ type InsertOutboxParams struct {
 func (q *Queries) InsertOutbox(ctx context.Context, arg InsertOutboxParams) error {
 	_, err := q.db.Exec(ctx, insertOutbox, arg.Topic, arg.MessageKey, arg.Payload)
 	return err
+}
+
+const lockOutboxBatch = `-- name: LockOutboxBatch :many
+select id, topic, message_key, payload
+from outbox
+order by id
+    limit $1
+for update skip locked
+`
+
+type LockOutboxBatchRow struct {
+	ID         int64
+	Topic      string
+	MessageKey string
+	Payload    []byte
+}
+
+func (q *Queries) LockOutboxBatch(ctx context.Context, batchSize int32) ([]LockOutboxBatchRow, error) {
+	rows, err := q.db.Query(ctx, lockOutboxBatch, batchSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockOutboxBatchRow
+	for rows.Next() {
+		var i LockOutboxBatchRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Topic,
+			&i.MessageKey,
+			&i.Payload,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

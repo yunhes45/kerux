@@ -34,7 +34,8 @@ func Run(cfg config.Config) error {
 	hub := realtime.NewHub()
 	handler.RegisterRealtime(mux, hub, cfg.JWTSecret, cfg.AllowedOrigins)
 
-	startConsumers(ctx, cfg, pool)
+	startMemberConsumer(ctx, cfg, pool)
+	startOutboxRelay(ctx, cfg, pool)
 
 	log.Printf("kerux listening on %s", cfg.Addr)
 
