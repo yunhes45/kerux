@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { getMessages, sendMessage, type MessagePage, type SendMessageRequest } from '@/api/message'
+import { getMessages, markRead, sendMessage, type MessagePage, type SendMessageRequest } from '@/api/message'
 import type { Room } from '@/api/room'
 import { useAuth } from '@/auth/useAuth'
 import MessageBubble from '@/components/chat/MessageBubble'
@@ -40,6 +40,24 @@ function ChatPanel({ room, onBack }: ChatPanelProps) {
     useEffect(() => {
         bottomRef.current?.scrollIntoView()
     }, [data])
+
+    const lastSeq = data?.messages.at(-1)?.seq
+
+    useEffect(() => {
+        if (lastSeq === undefined) return
+
+        const report = () => {
+            if (document.visibilityState !== 'visible') return
+
+            markRead(room.conversation_id, lastSeq)
+                .then(() => queryClient.invalidateQueries({ queryKey: ['rooms', memberId] }))
+                .catch(() => {})
+        }
+
+        report()
+        document.addEventListener('visibilitychange', report)
+        return () => document.removeEventListener('visibilitychange', report)
+    }, [lastSeq, room.conversation_id, memberId, queryClient])
 
     return (
         <div className="flex h-full flex-col">

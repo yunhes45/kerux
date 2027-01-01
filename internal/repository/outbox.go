@@ -96,3 +96,30 @@ func (t *outboxTx) LockBatch(ctx context.Context, limit int) ([]service.OutboxEn
 func (t *outboxTx) Delete(ctx context.Context, ids []int64) error {
 	return t.q.DeleteOutbox(ctx, ids)
 }
+
+type readUpdatedPayload struct {
+	Type           string  `json:"type"`
+	ConversationID int64   `json:"conversation_id"`
+	MemberID       int64   `json:"member_id"`
+	LastReadSeq    int64   `json:"last_read_seq"`
+	RecipientIDs   []int64 `json:"recipient_ids"`
+}
+
+func (t *messageTx) EnqueueReadUpdated(ctx context.Context, event service.ReadUpdated) error {
+	payload, err := json.Marshal(readUpdatedPayload{
+		Type:           "read.updated",
+		ConversationID: event.ConversationID,
+		MemberID:       event.MemberID,
+		LastReadSeq:    event.LastReadSeq,
+		RecipientIDs:   event.RecipientIDs,
+	})
+	if err != nil {
+		return err
+	}
+
+	return t.q.InsertOutbox(ctx, sqlcgen.InsertOutboxParams{
+		Topic:      messageTopic,
+		MessageKey: strconv.FormatInt(event.ConversationID, 10),
+		Payload:    payload,
+	})
+}

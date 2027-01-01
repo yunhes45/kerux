@@ -21,4 +21,5 @@ func mountFeatures(mux *http.ServeMux, pool *pgxpool.Pool) {
 	handler.RegisterMemberSearch(mux, memberRepo)
 	handler.RegisterMessages(mux, messageRepo)
 	handler.RegisterMessageList(mux, messageRepo)
+	handler.RegisterRead(mux, messageRepo)
 }

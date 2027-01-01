@@ -32,3 +32,7 @@ export async function getMessages(roomId: number, before?: number): Promise<Mess
 
     return data
 }
+
+export async function markRead(roomId: number, seq: number): Promise<void> {
+    await api.post(`/api/v1/rooms/${roomId}/read`, { seq })
+}
