@@ -32,16 +32,20 @@ func (r *MessageRepo) ListNewestBefore(ctx context.Context, conversationID, befo
 	return messages, nil
 }
 
-func (r *MessageRepo) ListReadPositions(ctx context.Context, conversationID int64) ([]service.ReadPosition, error) {
-	rows, err := sqlcgen.New(r.pool).ListReadPositions(ctx, conversationID)
+func (r *MessageRepo) ListParticipants(ctx context.Context, conversationID int64) ([]service.Participant, error) {
+	rows, err := sqlcgen.New(r.pool).ListParticipants(ctx, conversationID)
 	if err != nil {
 		return nil, err
 	}
 
-	positions := make([]service.ReadPosition, 0, len(rows))
+	participants := make([]service.Participant, 0, len(rows))
 	for _, row := range rows {
-		positions = append(positions, service.ReadPosition{MemberID: row.MemberID, LastReadSeq: row.LastReadSeq})
+		participants = append(participants, service.Participant{
+			MemberID:    row.MemberID,
+			Username:    row.Username,
+			LastReadSeq: row.LastReadSeq,
+		})
 	}
 
-	return positions, nil
+	return participants, nil
 }

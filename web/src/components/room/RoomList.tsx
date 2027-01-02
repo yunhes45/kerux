@@ -58,19 +58,19 @@ function RoomList({ selectedRoomId, onSelect }: RoomListProps) {
                         type="button"
                         onClick={() => onSelect(room)}
                         className={cn(
-                            'flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted',
+                            'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted',
                             room.conversation_id === selectedRoomId && 'bg-muted',
                         )}
                     >
                         <Avatar>
-                            <AvatarFallback>{room.peer_id ?? '?'}</AvatarFallback>
+                            <AvatarFallback>{room.peer_username?.slice(0, 1) ?? room.peer_id ?? '?'}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">상대 {room.peer_id}</p>
+                            <p className="truncate text-sm font-medium leading-8">{room.peer_username ?? `상대 ${room.peer_id}`}</p>
                             <p className="text-xs text-muted-foreground">{formatTime(room.last_message_at)}</p>
                         </div>
                         {room.unread > 0 && (
-                            <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                            <span className="mt-1.5 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
                                 {room.unread}
                             </span>
                         )}

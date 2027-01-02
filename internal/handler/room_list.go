@@ -14,6 +14,7 @@ type roomItem struct {
 	ConversationID int64      `json:"conversation_id"`
 	Type           string     `json:"type"`
 	PeerID         int64      `json:"peer_id,omitempty"`
+	PeerUsername   string     `json:"peer_username,omitempty"`
 	Unread         int64      `json:"unread"`
 	LastMessageAt  *time.Time `json:"last_message_at"`
 }
@@ -47,6 +48,7 @@ func listRooms(lister service.RoomLister) http.HandlerFunc {
 				ConversationID: room.ID,
 				Type:           room.Type,
 				PeerID:         room.PeerID,
+				PeerUsername:   room.PeerUsername,
 				Unread:         room.Unread(),
 				LastMessageAt:  room.LastMessageAt,
 			})

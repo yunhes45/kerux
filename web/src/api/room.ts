@@ -4,6 +4,7 @@ export type Room = {
     conversation_id: number
     type: string
     peer_id?: number
+    peer_username?: string
     unread: number
     last_message_at: string | null
 }

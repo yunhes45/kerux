@@ -10,15 +10,16 @@ import (
 	"github.com/yunhes45/kerux/internal/service"
 )
 
-type readItem struct {
-	MemberID    int64 `json:"member_id"`
-	LastReadSeq int64 `json:"last_read_seq"`
+type participantItem struct {
+	MemberID    int64  `json:"member_id"`
+	Username    string `json:"username,omitempty"`
+	LastReadSeq int64  `json:"last_read_seq"`
 }
 
 type messageListResponse struct {
-	Messages []messageItem `json:"messages"`
-	HasMore  bool          `json:"has_more"`
-	Reads    []readItem    `json:"reads"`
+	Messages []messageItem     `json:"messages"`
+	HasMore  bool              `json:"has_more"`
+	Members  []participantItem `json:"members"`
 }
 
 func RegisterMessageList(mux *http.ServeMux, reader service.MessageReader) {
@@ -71,13 +72,17 @@ func listMessages(reader service.MessageReader) http.HandlerFunc {
 			items = append(items, toMessageItem(message))
 		}
 
-		reads := make([]readItem, 0, len(page.Reads))
-		for _, read := range page.Reads {
-			reads = append(reads, readItem{MemberID: read.MemberID, LastReadSeq: read.LastReadSeq})
+		members := make([]participantItem, 0, len(page.Members))
+		for _, member := range page.Members {
+			members = append(members, participantItem{
+				MemberID:    member.MemberID,
+				Username:    member.Username,
+				LastReadSeq: member.LastReadSeq,
+			})
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(messageListResponse{Messages: items, HasMore: page.HasMore, Reads: reads})
+		_ = json.NewEncoder(w).Encode(messageListResponse{Messages: items, HasMore: page.HasMore, Members: members})
 	}
 }
 

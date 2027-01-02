@@ -65,7 +65,7 @@ function ChatPanel({ room, onBack }: ChatPanelProps) {
                 <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={onBack} aria-label="뒤로">
                     <ChevronLeft />
                 </Button>
-                <h2 className="text-sm font-medium">상대 {room.peer_id}</h2>
+                <h2 className="text-sm font-medium">{room.peer_username ?? `상대 ${room.peer_id}`}</h2>
             </header>
 
             <div className="flex-1 overflow-y-auto p-4">
@@ -91,13 +91,26 @@ function ChatPanel({ room, onBack }: ChatPanelProps) {
 
                 {data && data.messages.length > 0 && (
                     <ul className="flex flex-col gap-2">
-                        {data.messages.map((message) => {
+                        {data.messages.map((message, index) => {
                             const mine = message.sender_id === memberId
                             const unreadCount = mine
-                                ? data.reads.filter((r) => r.member_id !== memberId && r.last_read_seq < message.seq).length
+                                ? data.members.filter((m) => m.member_id !== memberId && m.last_read_seq < message.seq).length
                                 : 0
+                            const showSender = !mine && data.messages[index - 1]?.sender_id !== message.sender_id
 
-                            return <MessageBubble key={message.seq} message={message} mine={mine} unreadCount={unreadCount} />
+                            return (
+                                <MessageBubble
+                                    key={message.seq}
+                                    message={message}
+                                    mine={mine}
+                                    unreadCount={unreadCount}
+                                    senderName={
+                                        data.members.find((m) => m.member_id === message.sender_id)?.username ??
+                                        `상대 ${message.sender_id}`
+                                    }
+                                    showSender={showSender}
+                                />
+                            )
                         })}
                     </ul>
                 )}

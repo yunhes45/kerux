@@ -11,6 +11,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listRoomMemberProfiles = `-- name: ListRoomMemberProfiles :many
+select cm.conversation_id,
+       cm.member_id,
+       coalesce(m.username, '')::text as username
+from conversation_members cm
+         left join members m on m.member_id = cm.member_id
+where cm.conversation_id = any ($1::bigint[])
+`
+
+type ListRoomMemberProfilesRow struct {
+	ConversationID int64
+	MemberID       int64
+	Username       string
+}
+
+func (q *Queries) ListRoomMemberProfiles(ctx context.Context, conversationIds []int64) ([]ListRoomMemberProfilesRow, error) {
+	rows, err := q.db.Query(ctx, listRoomMemberProfiles, conversationIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomMemberProfilesRow
+	for rows.Next() {
+		var i ListRoomMemberProfilesRow
+		if err := rows.Scan(&i.ConversationID, &i.MemberID, &i.Username); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRoomMembers = `-- name: ListRoomMembers :many
 select conversation_id, member_id
 from conversation_members

@@ -9,15 +9,16 @@ export type Message = {
     created_at: string
 }
 
-export type ReadPosition = {
+export type Participant = {
     member_id: number
+    username?: string
     last_read_seq: number
 }
 
 export type MessagePage = {
     messages: Message[]
     has_more: boolean
-    reads: ReadPosition[]
+    members: Participant[]
 }
 
 export type SendMessageRequest = {

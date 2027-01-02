@@ -13,3 +13,11 @@ order by c.last_message_at desc nulls last, c.id desc;
 select conversation_id, member_id
 from conversation_members
 where conversation_id = any (sqlc.arg(conversation_ids)::bigint[]);
+
+-- name: ListRoomMemberProfiles :many
+select cm.conversation_id,
+       cm.member_id,
+       coalesce(m.username, '')::text as username
+from conversation_members cm
+         left join members m on m.member_id = cm.member_id
+where cm.conversation_id = any (sqlc.arg(conversation_ids)::bigint[]);

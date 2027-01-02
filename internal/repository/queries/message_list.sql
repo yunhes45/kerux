@@ -14,8 +14,11 @@ where conversation_id = sqlc.arg(conversation_id)
 order by seq desc
     limit sqlc.arg(page_size);
 
--- name: ListReadPositions :many
-select member_id, last_read_seq
-from conversation_members
-where conversation_id = $1
-order by member_id;
+-- name: ListParticipants :many
+select cm.member_id,
+       coalesce(m.username, '')::text as username,
+       cm.last_read_seq
+from conversation_members cm
+         left join members m on m.member_id = cm.member_id
+where cm.conversation_id = $1
+order by cm.member_id;

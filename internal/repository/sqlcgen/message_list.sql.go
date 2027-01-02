@@ -72,28 +72,32 @@ func (q *Queries) ListMessagesBefore(ctx context.Context, arg ListMessagesBefore
 	return items, nil
 }
 
-const listReadPositions = `-- name: ListReadPositions :many
-select member_id, last_read_seq
-from conversation_members
-where conversation_id = $1
-order by member_id
+const listParticipants = `-- name: ListParticipants :many
+select cm.member_id,
+       coalesce(m.username, '')::text as username,
+       cm.last_read_seq
+from conversation_members cm
+         left join members m on m.member_id = cm.member_id
+where cm.conversation_id = $1
+order by cm.member_id
 `
 
-type ListReadPositionsRow struct {
+type ListParticipantsRow struct {
 	MemberID    int64
+	Username    string
 	LastReadSeq int64
 }
 
-func (q *Queries) ListReadPositions(ctx context.Context, conversationID int64) ([]ListReadPositionsRow, error) {
-	rows, err := q.db.Query(ctx, listReadPositions, conversationID)
+func (q *Queries) ListParticipants(ctx context.Context, conversationID int64) ([]ListParticipantsRow, error) {
+	rows, err := q.db.Query(ctx, listParticipants, conversationID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListReadPositionsRow
+	var items []ListParticipantsRow
 	for rows.Next() {
-		var i ListReadPositionsRow
-		if err := rows.Scan(&i.MemberID, &i.LastReadSeq); err != nil {
+		var i ListParticipantsRow
+		if err := rows.Scan(&i.MemberID, &i.Username, &i.LastReadSeq); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

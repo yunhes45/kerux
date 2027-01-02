@@ -31,13 +31,12 @@ export function useRealtimeMessages() {
                 queryClient.setQueryData<MessagePage>(key, (page) => {
                     if (!page) return page
 
-                    const previous = page.reads.find((r) => r.member_id === member_id)?.last_read_seq ?? 0
-                    const others = page.reads.filter((r) => r.member_id !== member_id)
-
-                    return {
-                        ...page,
-                        reads: [...others, { member_id, last_read_seq: Math.max(previous, last_read_seq) }],
-                    }
+                    const members = page.members.map((member) =>
+                        member.member_id === member_id
+                            ? { ...member, last_read_seq: Math.max(member.last_read_seq, last_read_seq) }
+                            : member,
+                    )
+                    return { ...page, members }
                 })
 
                 if (member_id === memberId) {

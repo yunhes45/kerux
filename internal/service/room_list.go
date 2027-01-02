@@ -11,6 +11,7 @@ type RoomSummary struct {
 	ID            int64
 	Type          string
 	PeerID        int64
+	PeerUsername  string
 	LastSeq       int64
 	LastReadSeq   int64
 	LastMessageAt *time.Time
@@ -24,9 +25,14 @@ func (s RoomSummary) Unread() int64 {
 	return unread
 }
 
+type RoomMember struct {
+	ID       int64
+	Username string
+}
+
 type RoomLister interface {
 	ListByMember(ctx context.Context, memberID int64) ([]RoomSummary, error)
-	ListMembers(ctx context.Context, roomIDs []int64) (map[int64][]int64, error)
+	ListMembers(ctx context.Context, roomIDs []int64) (map[int64][]RoomMember, error)
 }
 
 func ListRooms(ctx context.Context, lister RoomLister, memberID int64) ([]RoomSummary, error) {
@@ -58,9 +64,10 @@ func ListRooms(ctx context.Context, lister RoomLister, memberID int64) ([]RoomSu
 		if rooms[i].Type != RoomTypeDirect {
 			continue
 		}
-		for _, id := range members[rooms[i].ID] {
-			if id != memberID {
-				rooms[i].PeerID = id
+		for _, member := range members[rooms[i].ID] {
+			if member.ID != memberID {
+				rooms[i].PeerID = member.ID
+				rooms[i].PeerUsername = member.Username
 			}
 		}
 	}
